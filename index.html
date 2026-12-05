@@ -198,6 +198,13 @@
 .tab{background:transparent;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;padding:10px 18px;color:var(--muted);font-weight:700;cursor:pointer}
 .tab.on{color:var(--text);background:var(--panel);border-color:var(--line);border-bottom:2px solid var(--accent)}
 .tab:hover{color:var(--text);transform:none}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.theme-grid .tg{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.theme-grid .tg label{margin:0;font-size:12px;color:var(--muted);flex:1}
+.theme-grid input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.theme-preview{margin-top:12px;border:1px solid var(--line);border-radius:11px;padding:16px;text-align:center;font-weight:700;background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+input[type=color]{background:#0d1017}
+
 .tl-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .scale{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 .scale b{color:var(--text)}
@@ -239,6 +246,7 @@
   <nav class="tabs" id="tabs">
     <button type="button" class="tab on" data-view="duels">Дуэли</button>
     <button type="button" class="tab" data-view="tierlist">Тирлист</button>
+    <button type="button" class="tab" data-view="theme">Тема</button>
   </nav>
 
   <div class="warn" id="storageWarn" hidden>
@@ -417,6 +425,46 @@
         </section>
       </div>
     </div>
+  </div>
+
+  <div id="viewTheme" hidden>
+    <section class="panel">
+      <h2>Тема</h2>
+
+      <div class="field">
+        <label for="themePreset">Готовая тема</label>
+        <select id="themePreset"></select>
+      </div>
+
+      <h3 class="sub" style="margin:14px 0 8px">Своя тема</h3>
+      <div class="theme-grid" id="themeColors"></div>
+
+      <div class="row">
+        <div class="field">
+          <label for="bgMode">Фон</label>
+          <select id="bgMode">
+            <option value="gradient">Градиент</option>
+            <option value="solid">Сплошной</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="gradAngle">Угол градиента, °</label>
+          <input type="number" id="gradAngle" min="0" max="360" value="135">
+        </div>
+      </div>
+
+      <div id="gradFields" class="row">
+        <div class="field"><label for="gradC1">Цвет 1</label><input type="color" id="gradC1" value="#1a0b2e"></div>
+        <div class="field"><label for="gradC2">Цвет 2</label><input type="color" id="gradC2" value="#6a3093"></div>
+      </div>
+
+      <div class="theme-preview" id="themePreview">Превью темы</div>
+
+      <div class="actions" style="margin-top:12px">
+        <button type="button" class="ghost" id="themeReset">Сбросить тему</button>
+      </div>
+      <div class="mini">Выбор темы сохраняется в этом браузере. Свои цвета и градиент можно менять на лету.</div>
+    </section>
   </div>
 </div>
 
@@ -1103,13 +1151,12 @@
 
   // ---------- tabs ----------
   function showView(name){
-    const duels=document.getElementById("viewDuels"), tier=document.getElementById("viewTierlist"), acts=document.getElementById("duelActions");
-    const isDuels = name==="duels";
-    if(duels) duels.hidden=!isDuels;
-    if(tier) tier.hidden=isDuels;
-    if(acts) acts.style.display = isDuels ? "" : "none";
+    const acts=document.getElementById("duelActions");
+    const views={ duels:"viewDuels", tierlist:"viewTierlist", theme:"viewTheme" };
+    for(const k in views){ const el=document.getElementById(views[k]); if(el) el.hidden = (k!==name); }
+    if(acts) acts.style.display = name==="duels" ? "" : "none";
     document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.view===name));
-    if(!isDuels && window.__renderTierlist) window.__renderTierlist();
+    if(name==="tierlist" && window.__renderTierlist) window.__renderTierlist();
   }
   document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click", ()=>showView(t.dataset.view)));
 
@@ -1118,6 +1165,142 @@
   $("#tlDate").value=todayKey();
   $("#tlNick").value=profileName();
   renderAll();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const KEY="purrr-theme";
+  const $=(s,r=document)=>r.querySelector(s);
+
+  // CSS variable map
+  const VARS=[
+    ["text","--text","Текст"],["muted","--muted","Приглушённый"],
+    ["accent","--accent","Акцент"],["accent2","--accent-2","Акцент 2"],
+    ["cyan","--cyan","Бирюзовый"],["green","--green","Зелёный"],["yellow","--yellow","Жёлтый"],["red","--red","Красный"],
+    ["bg","--bg","Фон"],["panel","--panel","Панель"],["panel2","--panel-2","Панель 2"],["line","--line","Линии"]
+  ];
+
+  const BASE={ text:"#e9edf7", muted:"#8b93a7", accent:"#ff4d3d", accent2:"#ff8a5c", cyan:"#4de1ff", green:"#3ddc84", yellow:"#ffd166", red:"#ff5c6c", bg:"#0b0d12", panel:"#12151d", panel2:"#171b26", line:"#242a3a" };
+
+  const PRESETS={
+    midnight: { name:"Midnight (по умолчанию)", ...BASE, appBg:null },
+    purple:   { name:"Purple Gradient", ...BASE, bg:"#1a0b2e", panel:"#22103a", panel2:"#2a1546", line:"#3a2456", accent:"#a855f7", accent2:"#ec4899", appBg:"linear-gradient(135deg,#1a0b2e,#3a1c71,#6a3093)" },
+    ocean:    { name:"Ocean Gradient", ...BASE, bg:"#021b2c", panel:"#0a2a3f", panel2:"#0e3650", line:"#1b4a66", accent:"#06b6d4", accent2:"#3b82f6", cyan:"#67e8f9", appBg:"linear-gradient(135deg,#021b2c,#0a3a5c,#12608a)" },
+    sunset:   { name:"Sunset Gradient", ...BASE, bg:"#1a0f1a", panel:"#241327", panel2:"#2e1832", line:"#4a2740", accent:"#ff4d3d", accent2:"#ff8a5c", appBg:"linear-gradient(135deg,#3a1c5a,#a83279,#ff8a5c)" },
+    forest:   { name:"Forest Gradient", ...BASE, bg:"#0b1a12", panel:"#11251a", panel2:"#16301f", line:"#234231", accent:"#3ddc84", accent2:"#a3e635", green:"#4ade80", appBg:"linear-gradient(135deg,#0b1a12,#14351f,#1e5130)" },
+    ember:    { name:"Ember", ...BASE, bg:"#1a0f0d", panel:"#241411", panel2:"#2e1a16", line:"#4a2a24", accent:"#ff6a3d", accent2:"#ffb03d", appBg:null },
+    slate:    { name:"Slate", ...BASE, bg:"#0d1117", panel:"#161b22", panel2:"#1c2230", line:"#2d333b", accent:"#7ee787", accent2:"#79c0ff", appBg:null }
+  };
+
+  function isHex(v){ return /^#[0-9a-fA-F]{6}$/.test(v); }
+  function norm(v, fallback){ v=(v||"").trim(); if(isHex(v)) return v; if(/^[0-9a-fA-F]{6}$/.test(v)) return "#"+v; return fallback; }
+
+  function applyVars(t){
+    const root=document.documentElement;
+    for(const [key,css] of VARS){ root.style.setProperty(css, t[key]); }
+  }
+
+  function computeAppBg(t){
+    if(t.bgMode==="solid") return t.bg;
+    const angle=Math.max(0,Math.min(360,parseInt(t.gradAngle,10)||0));
+    const c1=norm(t.gradC1,t.bg), c2=norm(t.gradC2,t.accent);
+    return "linear-gradient("+angle+"deg, "+c1+", "+c2+")";
+  }
+
+  function applyTheme(t, appBgOverride){
+    applyVars(t);
+    const appBg = (appBgOverride!==undefined) ? appBgOverride : t.appBg;
+    document.body.style.background = appBg || "";
+    updatePreview(t, appBg);
+  }
+
+  function updatePreview(t, appBg){
+    const p=$("#themePreview"); if(!p) return;
+    p.style.background = appBg || t.panel2;
+    p.style.color = t.text;
+    p.style.borderColor = t.line;
+  }
+
+  // ---- custom theme state ----
+  function currentFromInputs(){
+    const t={ ...BASE };
+    for(const [key] of VARS){ const el=document.getElementById("tg_"+key); if(el) t[key]=el.value; }
+    t.bgMode=$("#bgMode").value; t.gradAngle=$("#gradAngle").value; t.gradC1=$("#gradC1").value; t.gradC2=$("#gradC2").value;
+    return t;
+  }
+
+  function applyCustom(){
+    const t=currentFromInputs();
+    const appBg=computeAppBg(t);
+    applyTheme(t, appBg);
+    $("#gradFields").style.display = t.bgMode==="gradient" ? "" : "none";
+    const sel=$("#themePreset"); if(sel) sel.value="custom";
+    persist({ preset:"custom", custom:{...t, appBg} });
+  }
+
+  function persist(obj){ try{ localStorage.setItem(KEY, JSON.stringify(obj)); }catch(e){} }
+
+  function setInputs(t){
+    for(const [key] of VARS){ const el=document.getElementById("tg_"+key); if(el && t[key]) el.value=t[key]; }
+    if($("#bgMode")) $("#bgMode").value = t.bgMode || (t.appBg ? "gradient" : "solid");
+    if($("#gradAngle")) $("#gradAngle").value = t.gradAngle!=null ? t.gradAngle : 135;
+    if($("#gradC1")) $("#gradC1").value = norm(t.gradC1, t.bg);
+    if($("#gradC2")) $("#gradC2").value = norm(t.gradC2, t.accent);
+    $("#gradFields").style.display = ($("#bgMode").value==="gradient") ? "" : "none";
+  }
+
+  // ---- build UI ----
+  function buildColorInputs(){
+    const box=$("#themeColors"); if(!box) return;
+    box.innerHTML=VARS.map(([key,css,label])=>`<div class="tg"><label for="tg_${key}">${label}</label><input type="color" id="tg_${key}" value="${BASE[key]}"></div>`).join("");
+    box.addEventListener("input", applyCustom);
+    box.querySelectorAll("input[type=color]").forEach(el=>{ el.addEventListener("input",applyCustom); el.addEventListener("change",applyCustom); });
+  }
+  function buildPresetSelect(){
+    const sel=$("#themePreset"); if(!sel) return;
+    const custom=`<option value="custom">Своя тема</option>`;
+    sel.innerHTML=custom+Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join("");
+    sel.addEventListener("change", ()=>{
+      const v=sel.value;
+      if(v==="custom"){ applyCustom(); return; }
+      const p=PRESETS[v];
+      applyTheme(p, p.appBg || null);
+      setInputs({...p, bgMode: p.appBg ? "gradient" : "solid"});
+      // if preset has explicit appBg, reflect gradient controls loosely
+      persist({ preset:v });
+    });
+  }
+
+  // ---- init ----
+  function init(){
+    buildColorInputs();
+    buildPresetSelect();
+    // wire custom controls
+    ["bgMode","gradAngle","gradC1","gradC2"].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener("input",applyCustom); el.addEventListener("change",applyCustom); } });
+    $("#themeReset").addEventListener("click", ()=>{
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      applyTheme(PRESETS.midnight, null);
+      $("#themePreset").value="midnight";
+      setInputs({...PRESETS.midnight, bgMode:"solid"});
+      toastSafe("Тема сброшена");
+    });
+
+    // restore saved
+    let saved=null; try{ saved=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+    if(saved && saved.preset==="custom" && saved.custom){
+      applyTheme(saved.custom, saved.custom.appBg || computeAppBg(saved.custom));
+      setInputs(saved.custom);
+      $("#themePreset").value="custom";
+    }else if(saved && saved.preset && PRESETS[saved.preset]){
+      const p=PRESETS[saved.preset]; applyTheme(p, p.appBg||null); setInputs({...p, bgMode:p.appBg?"gradient":"solid"}); $("#themePreset").value=saved.preset;
+    }else{
+      applyTheme(PRESETS.midnight, null); setInputs({...PRESETS.midnight, bgMode:"solid"}); $("#themePreset").value="midnight";
+    }
+  }
+  function toastSafe(msg){ const t=$("#toast"); if(!t) return; t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 </body>
