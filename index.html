@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel Tracker — Purrr PvP</title>
+<style>
+  :root{
+    --bg:#0b0d12;
+    --panel:#12151d;
+    --panel-2:#171b26;
+    --line:#242a3a;
+    --text:#e9edf7;
+    --muted:#8b93a7;
+    --accent:#ff4d3d;
+    --accent-2:#ff8a5c;
+    --cyan:#4de1ff;
+    --green:#3ddc84;
+    --yellow:#ffd166;
+    --red:#ff5c6c;
+    --radius:14px;
+    --shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(255,77,61,.16), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(77,225,255,.10), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    min-height:100vh;
+    letter-spacing:.2px;
+  }
+  a{color:var(--cyan)}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:18px;
+    margin-bottom:22px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:52px;height:52px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--accent),#8a1f16);
+    display:grid;place-items:center;font-weight:900;font-size:20px;
+    box-shadow:0 10px 30px rgba(255,77,61,.35);
+    transform:rotate(-4deg);
+  }
+  h1{font-size:clamp(20px,2.4vw,30px);margin:0;line-height:1.05;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-top:5px}
+  .sub b{color:var(--cyan);font-weight:600}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  button, .btn{
+    font:inherit;color:var(--text);background:var(--panel-2);
+    border:1px solid var(--line);border-radius:10px;padding:9px 13px;
+    cursor:pointer;transition:.15s ease;user-select:none;
+  }
+  button:hover,.btn:hover{border-color:#3a4360;transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  button.primary{
+    background:linear-gradient(145deg,var(--accent),#c92f22);
+    border-color:#ff6a5c;font-weight:700;
+    box-shadow:0 10px 24px rgba(255,77,61,.25);
+  }
+  button.ghost{background:transparent}
+  button.danger{color:var(--red);border-color:#4a2530}
+  button.danger:hover{border-color:var(--red)}
+  .stats{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;margin-bottom:18px;
+  }
+  .stat{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;
+    position:relative;overflow:hidden;
+  }
+  .stat:after{
+    content:"";position:absolute;inset:0 0 auto 0;height:2px;
+    background:linear-gradient(90deg,var(--accent),transparent 60%);opacity:.7;
+  }
+  .stat .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.2px}
+  .stat .v{font-size:28px;font-weight:800;margin-top:6px;line-height:1}
+  .stat .v small{font-size:13px;color:var(--muted);font-weight:600}
+  .layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);
+  }
+  .panel + .panel{margin-top:16px}
+  .panel h2{font-size:14px;margin:0 0 12px;letter-spacing:1.2px;text-transform:uppercase;color:#cfd6e6}
+  .field{margin-bottom:11px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;background:#0d1017;color:var(--text);
+    border:1px solid var(--line);border-radius:9px;padding:10px 11px;
+    font:inherit;outline:none;transition:.15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:#46527a;box-shadow:0 0 0 3px rgba(77,225,255,.08)}
+  textarea{resize:vertical;min-height:64px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .mini{font-size:11px;color:#5c6478;margin-top:4px}
+  .resultHint{
+    margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.6px;
+    color:var(--muted);min-height:16px;
+  }
+  .resultHint.win{color:var(--green)}
+  .resultHint.loss{color:var(--red)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);
+    background:#0d1017;color:var(--muted);cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:#46527a;color:var(--text)}
+  .chip.on{background:rgba(77,225,255,.12);border-color:var(--cyan);color:var(--cyan)}
+  .goal{
+    margin-top:12px;border:1px dashed #2c3346;border-radius:10px;padding:10px 12px;
+    font-size:12px;color:var(--muted);
+  }
+  .goal b{color:var(--text)}
+  .bar{height:7px;background:#0a0c12;border-radius:99px;overflow:hidden;margin-top:7px;border:1px solid #1d2231}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar input,.toolbar select{width:auto;min-width:120px;padding:8px 10px}
+  .toolbar input[type=text]{flex:1;min-width:160px}
+  .quality{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .q{background:#0d1017;border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
+  .q span{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+  .q b{display:block;font-size:22px;margin-top:4px;line-height:1}
+  .q.clean b{color:var(--green)}
+  .q.err b{color:var(--yellow)}
+  .q.unk b{color:#8b93a7}
+  .q.loss b{color:var(--red)}
+  .totemLine{margin-top:10px;font-size:12px;color:var(--muted)}
+  .totemLine b{color:var(--text)}
+  .hint{font-size:11px;color:#5c6478;margin-top:6px;line-height:1.4}
+  .modes{display:grid;gap:8px;margin-bottom:14px}
+  .mode{display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;font-size:12px;color:var(--muted)}
+  .mode .track{height:8px;background:#0a0c12;border:1px solid #1d2231;border-radius:99px;overflow:hidden}
+  .mode .track > i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));width:0}
+  .mode b{color:var(--text);font-weight:700;text-align:right;white-space:nowrap}
+  .list{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto;padding-right:4px}
+  .duel{
+    display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+  }
+  .duel.win{border-left:3px solid var(--green)}
+  .duel.loss{border-left:3px solid var(--red)}
+  .duel.dirty{border-left-color:var(--yellow)}
+  .badge{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    font-weight:900;font-size:13px;background:#0d1017;border:1px solid var(--line);
+  }
+  .duel.win .badge{color:var(--green);border-color:#245a3c;background:rgba(61,220,132,.08)}
+  .duel.loss .badge{color:var(--red);border-color:#5a2630;background:rgba(255,92,108,.08)}
+  .duel.dirty .badge{color:var(--yellow);border-color:#5a4a24;background:rgba(255,209,102,.08)}
+  .duel .name{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .duel .name .fin{font-weight:500;font-size:12px;color:#aeb6c9}
+  .duel .meta{color:var(--muted);font-size:12px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .duel .notes{color:#aeb6c9;font-size:12px;margin-top:4px;font-style:italic}
+  .tag{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(77,225,255,.1);color:var(--cyan);border:1px solid rgba(77,225,255,.2)}
+  .tot{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.04);color:#aeb6c9;border:1px solid var(--line)}
+  .del,.edit{background:transparent;border:none;color:#5c6478;padding:6px;font-size:15px;line-height:1}
+  .del:hover{color:var(--red);transform:none}
+  .edit:hover{color:var(--cyan);transform:none}
+  .empty{color:var(--muted);text-align:center;padding:34px 10px;border:1px dashed #2c3346;border-radius:12px;font-size:13px}
+  .checklist{display:grid;gap:7px}
+  .check{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:#c4cbdb;cursor:pointer;line-height:1.35}
+  .check input{accent-color:var(--accent);margin-top:2px;width:16px;height:16px}
+  .check.done span{text-decoration:line-through;color:#6f778a}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:#1a1f2c;border:1px solid #34405c;color:var(--text);
+    padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;
+    transition:.25s;z-index:50;box-shadow:var(--shadow);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .foot{color:#5c6478;font-size:12px;margin-top:16px;text-align:center}
+  .warn{
+    background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.3);
+    color:#ffd166;border-radius:12px;padding:11px 14px;font-size:12.5px;
+    margin-bottom:16px;line-height:1.45;
+  }
+  .warn b{color:#fff}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .list{max-height:none}
+  }
+  @media (max-width:520px){
+    .wrap{padding:18px 12px 40px}
+    .duel{grid-template-columns:38px minmax(0,1fr) auto}
+    .row{grid-template-columns:1fr}
+    .quality{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .toolbar input[type=text]{min-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">PT</div>
+      <div>
+        <h1>DUEL TRACKER</h1>
+        <div class="sub">mace · 1 раунд · <b id="whoami" title="Нажми, чтобы сменить ник">Purrrfffecttttt</b></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="exportCsv">CSV</button>
+      <button class="ghost" id="exportJson">Бэкап</button>
+      <button class="ghost" id="importBtn">Импорт</button>
+      <button class="danger" id="clearBtn">Очистить</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <div class="warn" id="storageWarn" hidden>
+    Это окно предпросмотра: история держится за вкладку и может пропасть при новом открытии.
+    Для постоянного хранения открывай трекер через <b>«Открыть трекер.bat»</b> и один раз импортируй бэкап.
+  </div>
+
+  <section class="stats">
+    <div class="stat"><div class="k">Дуэлей</div><div class="v" id="stTotal">0</div></div>
+    <div class="stat"><div class="k">Винрейт</div><div class="v" id="stWinrate">0<small>%</small></div></div>
+    <div class="stat"><div class="k">Серия</div><div class="v" id="stStreak">0</div></div>
+    <div class="stat"><div class="k">Лучшая серия</div><div class="v" id="stBest">0</div></div>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <h2 id="formTitle">Новая дуэль</h2>
+        <form id="duelForm" autocomplete="off">
+          <div class="field">
+            <label for="opponent">Соперник</label>
+            <input type="text" id="opponent" placeholder="ник" required maxlength="32">
+          </div>
+          <div class="field">
+            <label for="mode">Кит / режим</label>
+            <select id="mode">
+              <option>Mace</option>
+              <option>Sword</option>
+              <option>Axe</option>
+              <option>Spear</option>
+              <option>Crystal</option>
+              <option>SMP</option>
+              <option>Mixed</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finish">Чем закончился бой</label>
+            <select id="finish">
+              <option value="">— выбери —</option>
+              <optgroup label="Победа">
+                <option value="kill_sword">убил мечом</option>
+                <option value="kill_mace">убил смашем</option>
+                <option value="kill_spear">убил копьём</option>
+                <option value="kill_other">убил другим</option>
+                <option value="opp_fell">он упал</option>
+                <option value="opp_left">он вышел</option>
+                <option value="win_other">другое</option>
+              </optgroup>
+              <optgroup label="Поражение">
+                <option value="died_sword">убил он мечом</option>
+                <option value="died_mace">убил он смашем</option>
+                <option value="died_spear">убил он копьём</option>
+                <option value="i_fell">я упал</option>
+                <option value="i_left">я вышел</option>
+                <option value="loss_other">другое</option>
+              </optgroup>
+            </select>
+            <div class="resultHint" id="resultHint"></div>
+          </div>
+          <div class="field">
+            <label>Тотемы</label>
+            <div class="row">
+              <div>
+                <input type="number" id="myTotems" min="0" max="10" placeholder="0">
+                <div class="mini">сняли у меня</div>
+              </div>
+              <div>
+                <input type="number" id="theirTotems" min="0" max="10" placeholder="0">
+                <div class="mini">снял я</div>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Что решило бой</label>
+            <div class="chips" id="tags"></div>
+          </div>
+          <div class="field">
+            <label for="notes">Заметки</label>
+            <textarea id="notes" placeholder="что сработало / что слил" maxlength="240"></textarea>
+          </div>
+          <button class="primary" type="submit" id="submitBtn" style="width:100%;padding:12px">+ Записать дуэль</button>
+          <button class="ghost" type="button" id="cancelEdit" style="width:100%;padding:10px;margin-top:8px" hidden>Отменить редактирование</button>
+        </form>
+        <div class="goal">
+          Цель дня: <b id="goalText">0 / 10</b> дуэлей
+          <div class="bar"><i id="goalBar"></i></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Разминка перед дуэлями</h2>
+        <div class="checklist" id="checklist"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <h2>Качество побед</h2>
+        <div class="quality">
+          <div class="q clean"><span>Чистые</span><b id="qClean">0</b></div>
+          <div class="q err"><span>На ошибке</span><b id="qError">0</b></div>
+          <div class="q unk"><span>Без метки</span><b id="qUnknown">0</b></div>
+          <div class="q loss"><span>Слито</span><b id="qLoss">0</b></div>
+        </div>
+        <div class="totemLine">Тотемы в среднем: <b id="qTotems">—</b></div>
+        <div class="hint">Чистые — убил сам. На ошибке — он упал или вышел. Без метки — старая запись без причины, поправь через ✎.</div>
+      </section>
+
+      <section class="panel">
+        <h2>Статистика по китам</h2>
+        <div class="modes" id="modes"></div>
+
+        <h2 style="margin-top:18px">История</h2>
+        <div class="toolbar">
+          <input type="text" id="search" placeholder="Поиск по нику / заметке">
+          <select id="filterMode"><option value="">Все киты</option></select>
+          <select id="filterResult">
+            <option value="">Все</option>
+            <option value="win">Победы</option>
+            <option value="loss">Поражения</option>
+          </select>
+        </div>
+        <div class="list" id="list"></div>
+        <div class="foot">Данные хранятся только в этом браузере (localStorage). Делай бэкап кнопкой «Бэкап».</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const KEY = "purrr-duel-tracker-v1";
+  const PROFILE_KEY = "purrr-duel-tracker-profile";
+  const DEFAULT_NAME = "Purrrfffecttttt";
+  const TAGS = ["Смаш","Высота","Тотем","Край","Вода","Щит","Копьё","Wind Charge","Аим","Тильт"];
+  const CHECKLIST = [
+    "10 минут тотем-свап",
+    "Смаш только с высоты 3+",
+    "Не прыгать вниз без тотема",
+    "Снесли тотемы — разрыв и голден",
+    "Копьё: дистанция и тайминг",
+    "Разобрать 1 смерть по записи",
+    "10 дуэлей с записью",
+    "Не выходить до конца боя"
+  ];
+
+  const FINISHES = [
+    {id:"kill_sword", label:"убил мечом",       result:"win",  clean:true},
+    {id:"kill_mace",  label:"убил смашем",      result:"win",  clean:true},
+    {id:"kill_spear", label:"убил копьём",      result:"win",  clean:true},
+    {id:"kill_other", label:"убил другим",      result:"win",  clean:true},
+    {id:"opp_fell",   label:"он упал",          result:"win",  clean:false},
+    {id:"opp_left",   label:"он вышел",         result:"win",  clean:false},
+    {id:"win_other",  label:"другое",           result:"win",  clean:false},
+    {id:"died_sword", label:"убил он мечом",    result:"loss", clean:false},
+    {id:"died_mace",  label:"убил он смашем",   result:"loss", clean:false},
+    {id:"died_spear", label:"убил он копьём",   result:"loss", clean:false},
+    {id:"i_fell",     label:"я упал",           result:"loss", clean:false},
+    {id:"i_left",     label:"я вышел",          result:"loss", clean:false},
+    {id:"loss_other", label:"другое",           result:"loss", clean:false}
+  ];
+  const FINISH_MAP = {};
+  for(const f of FINISHES) FINISH_MAP[f.id] = f;
+
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+
+  let state = load();
+  let selectedTags = new Set();
+  let editingId = null;
+
+  function parseState(raw){
+    try{
+      if(!raw) return null;
+      const data = JSON.parse(raw);
+      if(!data || !Array.isArray(data.duels)) return null;
+      return {
+        duels: data.duels,
+        checklist: data.checklist && typeof data.checklist === "object" ? data.checklist : {}
+      };
+    }catch(e){
+      return null;
+    }
+  }
+  function load(){
+    let s = parseState(localStorage.getItem(KEY));
+    // Предпросмотр OpenCode меняет origin при каждом открытии, поэтому
+    // дополнительно держим копию в window.name (живёт до закрытия вкладки).
+    if(!s) s = parseState(window.name);
+    if(s){
+      try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+      return s;
+    }
+    return { duels:[], checklist:{} };
+  }
+  function save(){
+    const raw = JSON.stringify(state);
+    try{ localStorage.setItem(KEY, raw); }catch(e){}
+    try{ window.name = raw; }catch(e){}
+  }
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+  function toast(msg){
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(()=>t.classList.remove("show"), 2200);
+  }
+  function fmtDate(ts){
+    const d = new Date(ts);
+    return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}) + " " +
+           d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  }
+  function todayKey(){
+    const d = new Date();
+    return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  }
+  function optInt(v){
+    if(v === "" || v == null) return null;
+    const n = parseInt(v, 10);
+    if(isNaN(n)) return null;
+    return Math.max(0, Math.min(10, n));
+  }
+
+  // ---------- stats ----------
+  function computeStats(){
+    const d = state.duels;
+    const total = d.length;
+    const wins = d.filter(x=>x.result==="win").length;
+    const winrate = total ? Math.round(wins/total*100) : 0;
+
+    let streak = 0, best = 0, run = 0;
+    const chrono = d.slice().sort((a,b)=>a.ts-b.ts);
+    for(const x of chrono){
+      if(x.result==="win"){ run++; best = Math.max(best, run); }
+      else run = 0;
+    }
+    streak = run;
+
+    let clean = 0, error = 0, unknown = 0;
+    for(const x of d){
+      if(x.result !== "win") continue;
+      const f = FINISH_MAP[x.finish];
+      if(!f) unknown++;
+      else if(f.clean) clean++;
+      else error++;
+    }
+
+    const withTotems = d.filter(x=>Number.isFinite(x.myTotems) && Number.isFinite(x.theirTotems));
+    const avgMine = withTotems.length
+      ? withTotems.reduce((s,x)=>s+x.myTotems,0)/withTotems.length : null;
+    const avgTheirs = withTotems.length
+      ? withTotems.reduce((s,x)=>s+x.theirTotems,0)/withTotems.length : null;
+
+    return {total, wins, losses: total-wins, winrate, streak, best, clean, error, unknown, avgMine, avgTheirs, totemCount: withTotems.length};
+  }
+
+  function renderStats(){
+    const s = computeStats();
+    $("#stTotal").textContent = s.total;
+    $("#stWinrate").innerHTML = s.winrate + "<small>%</small>";
+    $("#stStreak").textContent = s.streak;
+    $("#stBest").textContent = s.best;
+
+    $("#qClean").textContent = s.clean;
+    $("#qError").textContent = s.error;
+    $("#qUnknown").textContent = s.unknown;
+    $("#qLoss").textContent = s.losses;
+    $("#qTotems").textContent = s.totemCount
+      ? s.avgMine.toFixed(1) + " / " + s.avgTheirs.toFixed(1)
+      : "—";
+
+    const today = state.duels.filter(x=>{
+      const d = new Date(x.ts);
+      return (d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()) === todayKey();
+    }).length;
+    const goal = 10;
+    $("#goalText").textContent = today + " / " + goal;
+    $("#goalBar").style.width = Math.min(100, Math.round(today/goal*100)) + "%";
+  }
+
+  // ---------- modes ----------
+  function renderModes(){
+    const modes = {};
+    for(const x of state.duels){
+      if(!modes[x.mode]) modes[x.mode] = {total:0,wins:0};
+      modes[x.mode].total++;
+      if(x.result==="win") modes[x.mode].wins++;
+    }
+    const box = $("#modes");
+    const entries = Object.entries(modes).sort((a,b)=>b[1].total-a[1].total);
+    if(!entries.length){
+      box.innerHTML = '<div class="empty" style="padding:18px">Пока нет дуэлей — запиши первую.</div>';
+      return;
+    }
+    box.innerHTML = entries.map(([name,v])=>{
+      const pct = Math.round(v.wins/v.total*100);
+      return `<div class="mode">
+        <span>${escapeHtml(name)}</span>
+        <div class="track"><i style="width:${pct}%"></i></div>
+        <b>${pct}% <span style="color:var(--muted);font-weight:400">${v.wins}/${v.total}</span></b>
+      </div>`;
+    }).join("");
+  }
+
+  // ---------- list ----------
+  function renderFilters(){
+    const modes = Array.from(new Set(state.duels.map(x=>x.mode))).sort();
+    const sel = $("#filterMode");
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Все киты</option>' + modes.map(m=>`<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+    sel.value = cur;
+  }
+
+  function filtered(){
+    const q = $("#search").value.trim().toLowerCase();
+    const fm = $("#filterMode").value;
+    const fr = $("#filterResult").value;
+    return state.duels
+      .filter(x=>{
+        if(fm && x.mode!==fm) return false;
+        if(fr && x.result!==fr) return false;
+        if(q){
+          const hay = (x.opponent+" "+(x.notes||"")+" "+(x.tags||[]).join(" ")).toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a,b)=>b.ts-a.ts);
+  }
+
+  function renderList(){
+    const list = $("#list");
+    const rows = filtered();
+    if(!rows.length){
+      list.innerHTML = '<div class="empty">Ничего не найдено. Добавь дуэль слева.</div>';
+      return;
+    }
+    list.innerHTML = rows.map(x=>{
+      const win = x.result==="win";
+      const f = FINISH_MAP[x.finish];
+      const dirty = win && !(f && f.clean);
+      const tags = (x.tags||[]).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("");
+      const totems = (Number.isFinite(x.myTotems) && Number.isFinite(x.theirTotems))
+        ? `<span class="tot">сняли ${x.myTotems} · снял ${x.theirTotems}</span>` : "";
+      const fin = f ? `<span class="fin">${escapeHtml(f.label)}</span>` : "";
+      return `<div class="duel ${win?"win":"loss"} ${dirty?"dirty":""}">
+        <div class="badge">${win?"W":"L"}</div>
+        <div>
+          <div class="name">${escapeHtml(x.opponent)} <span style="color:var(--muted);font-weight:400;font-size:12px">${escapeHtml(x.mode)}</span> ${fin}</div>
+          <div class="meta"><span>${fmtDate(x.ts)}</span>${totems}${tags}</div>
+          ${x.notes?`<div class="notes">${escapeHtml(x.notes)}</div>`:""}
+        </div>
+        <div style="display:flex;align-items:center;gap:2px">
+          <button class="edit" data-edit="${x.id}" title="Редактировать">✎</button>
+          <button class="del" data-del="${x.id}" title="Удалить">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderAll(){
+    renderStats();
+    renderModes();
+    renderFilters();
+    renderList();
+  }
+
+  // ---------- form ----------
+  function buildTags(){
+    const box = $("#tags");
+    box.innerHTML = TAGS.map(t=>`<button type="button" class="chip" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join("");
+    box.addEventListener("click", e=>{
+      const b = e.target.closest("[data-tag]");
+      if(!b) return;
+      const t = b.dataset.tag;
+      if(selectedTags.has(t)){ selectedTags.delete(t); b.classList.remove("on"); }
+      else { selectedTags.add(t); b.classList.add("on"); }
+    });
+  }
+
+  function syncChips(){
+    $$("#tags .chip").forEach(c=>{
+      c.classList.toggle("on", selectedTags.has(c.dataset.tag));
+    });
+  }
+
+  function updateResultHint(){
+    const f = FINISH_MAP[$("#finish").value];
+    const hint = $("#resultHint");
+    hint.classList.remove("win","loss");
+    if(!f){ hint.textContent = ""; return; }
+    hint.textContent = f.result === "win" ? "ПОБЕДА" : "ПОРАЖЕНИЕ";
+    hint.classList.add(f.result);
+  }
+
+  function resetForm(){
+    editingId = null;
+    $("#opponent").value = "";
+    $("#mode").value = "Mace";
+    $("#finish").value = "";
+    $("#myTotems").value = "";
+    $("#theirTotems").value = "";
+    $("#notes").value = "";
+    selectedTags = new Set();
+    syncChips();
+    updateResultHint();
+    $("#formTitle").textContent = "Новая дуэль";
+    $("#submitBtn").textContent = "+ Записать дуэль";
+    $("#cancelEdit").hidden = true;
+    $("#opponent").focus();
+  }
+
+  function startEdit(id){
+    const x = state.duels.find(d=>d.id===id);
+    if(!x) return;
+    editingId = id;
+    $("#opponent").value = x.opponent;
+    $("#mode").value = x.mode || "Mace";
+    $("#finish").value = FINISH_MAP[x.finish] ? x.finish : "";
+    $("#myTotems").value = Number.isFinite(x.myTotems) ? x.myTotems : "";
+    $("#theirTotems").value = Number.isFinite(x.theirTotems) ? x.theirTotems : "";
+    $("#notes").value = x.notes || "";
+    selectedTags = new Set(x.tags || []);
+    syncChips();
+    updateResultHint();
+    $("#formTitle").textContent = "Редактирование дуэли";
+    $("#submitBtn").textContent = "Сохранить изменения";
+    $("#cancelEdit").hidden = false;
+    window.scrollTo({top:0, behavior:"smooth"});
+    $("#opponent").focus();
+  }
+
+  $("#finish").addEventListener("change", updateResultHint);
+  $("#cancelEdit").addEventListener("click", resetForm);
+
+  $("#duelForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const opponent = $("#opponent").value.trim();
+    if(!opponent){ $("#opponent").focus(); return; }
+    const finish = $("#finish").value;
+    if(!finish){
+      toast("Укажи, чем закончился бой");
+      $("#finish").focus();
+      return;
+    }
+    const f = FINISH_MAP[finish];
+
+    const data = {
+      opponent,
+      mode: $("#mode").value,
+      result: f.result,
+      finish,
+      myTotems: optInt($("#myTotems").value),
+      theirTotems: optInt($("#theirTotems").value),
+      tags: Array.from(selectedTags),
+      notes: $("#notes").value.trim()
+    };
+
+    if(editingId){
+      const x = state.duels.find(d=>d.id===editingId);
+      if(x) Object.assign(x, data);
+      toast("Изменения сохранены");
+    }else{
+      state.duels.push(Object.assign({id: uid(), ts: Date.now()}, data));
+      toast("Дуэль записана");
+    }
+
+    save();
+    renderAll();
+    resetForm();
+  });
+
+  // ---------- delete / edit ----------
+  $("#list").addEventListener("click", e=>{
+    const del = e.target.closest("[data-del]");
+    if(del){
+      const id = del.dataset.del;
+      if(!confirm("Удалить эту дуэль?")) return;
+      state.duels = state.duels.filter(x=>x.id!==id);
+      if(editingId===id) resetForm();
+      save();
+      renderAll();
+      toast("Удалено");
+      return;
+    }
+    const ed = e.target.closest("[data-edit]");
+    if(ed) startEdit(ed.dataset.edit);
+  });
+
+  // ---------- checklist ----------
+  function renderChecklist(){
+    const box = $("#checklist");
+    box.innerHTML = CHECKLIST.map((text,i)=>{
+      const done = !!state.checklist[i];
+      return `<label class="check ${done?"done":""}">
+        <input type="checkbox" data-check="${i}" ${done?"checked":""}>
+        <span>${escapeHtml(text)}</span>
+      </label>`;
+    }).join("");
+  }
+  $("#checklist").addEventListener("change", e=>{
+    const cb = e.target.closest("[data-check]");
+    if(!cb) return;
+    const i = cb.dataset.check;
+    state.checklist[i] = cb.checked;
+    save();
+    cb.closest(".check").classList.toggle("done", cb.checked);
+  });
+
+  // ---------- filters ----------
+  $("#search").addEventListener("input", renderList);
+  $("#filterMode").addEventListener("change", renderList);
+  $("#filterResult").addEventListener("change", renderList);
+
+  // ---------- export / import ----------
+  function download(filename, text, type){
+    const blob = new Blob([text], {type: type || "text/plain;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  $("#exportCsv").addEventListener("click", ()=>{
+    const rows = state.duels.slice().sort((a,b)=>a.ts-b.ts);
+    const esc = v => '"' + String(v==null?"":v).replace(/"/g,'""') + '"';
+    const head = ["date","opponent","mode","result","finish","my_totems_lost","their_totems_lost","tags","notes"];
+    const lines = [head.join(",")].concat(rows.map(x=>{
+      const f = FINISH_MAP[x.finish];
+      return [
+        new Date(x.ts).toISOString(),
+        x.opponent,
+        x.mode,
+        x.result,
+        f ? f.label : "",
+        Number.isFinite(x.myTotems) ? x.myTotems : "",
+        Number.isFinite(x.theirTotems) ? x.theirTotems : "",
+        (x.tags||[]).join(" | "),
+        x.notes || ""
+      ].map(esc).join(",");
+    }));
+    download("duel-tracker.csv", "\uFEFF"+lines.join("\r\n"), "text/csv;charset=utf-8");
+    toast("CSV сохранён");
+  });
+
+  $("#exportJson").addEventListener("click", ()=>{
+    download("duel-tracker-backup.json", JSON.stringify(state,null,2), "application/json");
+    toast("Бэкап сохранён");
+  });
+
+  $("#importBtn").addEventListener("click", ()=> $("#importFile").click());
+  $("#importFile").addEventListener("change", e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(!data || !Array.isArray(data.duels)) throw new Error("bad");
+        if(!confirm("Заменить текущую историю импортом?")) return;
+        state = {
+          duels: data.duels.filter(x=>x && x.opponent).map(x=>({
+            id: x.id || uid(),
+            ts: x.ts || Date.now(),
+            opponent: String(x.opponent).slice(0,32),
+            mode: x.mode || "Other",
+            result: x.result==="loss" ? "loss" : "win",
+            finish: FINISH_MAP[x.finish] ? x.finish : "",
+            myTotems: Number.isFinite(x.myTotems) ? x.myTotems : null,
+            theirTotems: Number.isFinite(x.theirTotems) ? x.theirTotems : null,
+            tags: Array.isArray(x.tags) ? x.tags.slice(0,10) : [],
+            notes: String(x.notes||"").slice(0,240)
+          })),
+          checklist: data.checklist && typeof data.checklist==="object" ? data.checklist : {}
+        };
+        save();
+        renderAll();
+        renderChecklist();
+        resetForm();
+        toast("Импортировано: " + state.duels.length);
+      }catch(err){
+        alert("Не удалось прочитать файл. Нужен JSON из кнопки «Бэкап».");
+      }finally{
+        e.target.value = "";
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  $("#clearBtn").addEventListener("click", ()=>{
+    if(!state.duels.length && !Object.keys(state.checklist).length){ toast("И так пусто"); return; }
+    if(!confirm("Удалить всю историю и чек-лист? Это нельзя отменить.")) return;
+    state = {duels:[], checklist:{}};
+    save();
+    renderAll();
+    renderChecklist();
+    resetForm();
+    toast("Всё очищено");
+  });
+
+  // ---------- utils ----------
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c=>({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  // ---------- profile name ----------
+  (function setupProfile(){
+    const el = $("#whoami");
+    if(!el) return;
+    let nick = DEFAULT_NAME;
+    try{ nick = localStorage.getItem(PROFILE_KEY) || DEFAULT_NAME; }catch(e){}
+    el.textContent = nick;
+    el.style.cursor = "pointer";
+    el.addEventListener("click", ()=>{
+      const v = prompt("Твой ник (хранится только в этом браузере):", el.textContent);
+      if(v === null) return;
+      const clean = v.trim().slice(0,24);
+      if(!clean) return;
+      el.textContent = clean;
+      try{ localStorage.setItem(PROFILE_KEY, clean); }catch(e){}
+      toast("Ник сохранён");
+    });
+  })();
+
+  // ---------- init ----------
+  if(location.protocol === "oc-preview:") $("#storageWarn").hidden = false;
+  buildTags();
+  renderChecklist();
+  renderAll();
+  resetForm();
+})();
+</script>
+</body>
+</html>
