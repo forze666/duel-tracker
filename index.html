@@ -238,16 +238,9 @@
           </div>
           <div class="field">
             <label for="mode">Кит / режим</label>
-            <select id="mode">
-              <option>Mace</option>
-              <option>Sword</option>
-              <option>Axe</option>
-              <option>Spear</option>
-              <option>Crystal</option>
-              <option>SMP</option>
-              <option>Mixed</option>
-              <option>Other</option>
-            </select>
+            <input type="text" id="mode" list="modeList" value="Mace" maxlength="24" autocomplete="off" placeholder="Mace, SpearMace или свой кит">
+            <datalist id="modeList"></datalist>
+            <div class="mini">Можно выбрать из списка или вписать свой кит (например SpearMace).</div>
           </div>
           <div class="field">
             <label for="finish">Чем закончился бой</label>
@@ -352,6 +345,7 @@
   const KEY = "purrr-duel-tracker-v1";
   const PROFILE_KEY = "purrr-duel-tracker-profile";
   const DEFAULT_NAME = "Purrrfffecttttt";
+  const MODE_SUGGESTIONS = ["Mace","SpearMace","Sword","Axe","Spear","Crystal","SMP","Mixed","Other"];
   const TAGS = ["Смаш","Высота","Тотем","Край","Вода","Щит","Копьё","Wind Charge","Аим","Тильт"];
   const CHECKLIST = [
     "10 минут тотем-свап",
@@ -581,11 +575,30 @@
     }).join("");
   }
 
+  // ---------- kit name ----------
+  function normalizeMode(v){
+    const m = (v || "").trim().slice(0,24);
+    if(!m) return "Mace";
+    const known = MODE_SUGGESTIONS.find(s => s.toLowerCase() === m.toLowerCase());
+    return known || m;
+  }
+  function syncModeList(){
+    const dl = $("#modeList");
+    if(!dl) return;
+    const used = Array.from(new Set(state.duels.map(x => (x.mode || "").trim()).filter(Boolean)));
+    const all = [];
+    for(const m of MODE_SUGGESTIONS.concat(used)){
+      if(!all.some(a => a.toLowerCase() === m.toLowerCase())) all.push(m);
+    }
+    dl.innerHTML = all.map(m => `<option value="${escapeHtml(m)}">`).join("");
+  }
+
   function renderAll(){
     renderStats();
     renderModes();
     renderFilters();
     renderList();
+    syncModeList();
   }
 
   // ---------- form ----------
@@ -670,7 +683,7 @@
 
     const data = {
       opponent,
-      mode: $("#mode").value,
+      mode: normalizeMode($("#mode").value),
       result: f.result,
       finish,
       myTotems: optInt($("#myTotems").value),
