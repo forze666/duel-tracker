@@ -194,6 +194,27 @@
     .quality{grid-template-columns:repeat(2,minmax(0,1fr))}
     .toolbar input[type=text]{min-width:100%}
   }
+.tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.tab{background:transparent;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;padding:10px 18px;color:var(--muted);font-weight:700;cursor:pointer}
+.tab.on{color:var(--text);background:var(--panel);border-color:var(--line);border-bottom:2px solid var(--accent)}
+.tab:hover{color:var(--text);transform:none}
+.tl-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.scale{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.scale b{color:var(--text)}
+.year{margin:18px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);border-bottom:1px solid var(--line);padding-bottom:6px}
+.year small{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+.entry{display:grid;grid-template-columns:96px 44px minmax(0,1fr) auto;gap:11px;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px}
+.entry .date{color:var(--muted);font-size:12px}
+.entry .name{font-weight:700;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.entry .nick{font-weight:600}
+.entry .kit{color:var(--muted);font-weight:400;font-size:12px}
+.entry .meta{color:#aeb6c9;font-size:12px;margin-top:3px;font-style:italic}
+.badge.ht{color:var(--green);border-color:#245a3c;background:rgba(61,220,132,.08)}
+.badge.lt{color:var(--yellow);border-color:#5a4a24;background:rgba(255,209,102,.08)}
+.badge.nt{color:var(--muted)}
+#viewTierlist .del{background:transparent;border:none;color:#5c6478;padding:6px;font-size:15px;line-height:1}
+#viewTierlist .del:hover{color:var(--red);transform:none}
+@media (max-width:520px){.entry{grid-template-columns:1fr}.entry .date{order:3}}
 </style>
 </head>
 <body>
@@ -206,8 +227,7 @@
         <div class="sub">mace · 1 раунд · <b id="whoami" title="Нажми, чтобы сменить ник">Purrrfffecttttt</b></div>
       </div>
     </div>
-    <div class="actions">
-      <a class="btn ghost" href="tierlist.html" title="Тирлист по годам">Тирлист</a>
+    <div class="actions" id="duelActions">
       <button class="ghost" id="exportCsv">CSV</button>
       <button class="ghost" id="exportJson">Бэкап</button>
       <button class="ghost" id="importBtn">Импорт</button>
@@ -216,11 +236,17 @@
     </div>
   </header>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab on" data-view="duels">Дуэли</button>
+    <button type="button" class="tab" data-view="tierlist">Тирлист</button>
+  </nav>
+
   <div class="warn" id="storageWarn" hidden>
     Это окно предпросмотра: история держится за вкладку и может пропасть при новом открытии.
     Для постоянного хранения открывай трекер через <b>«Открыть трекер.bat»</b> и один раз импортируй бэкап.
   </div>
 
+  <div id="viewDuels">
   <section class="stats">
     <div class="stat"><div class="k">Дуэлей</div><div class="v" id="stTotal">0</div></div>
     <div class="stat"><div class="k">Винрейт</div><div class="v" id="stWinrate">0<small>%</small></div></div>
@@ -333,6 +359,63 @@
         <div class="list" id="list"></div>
         <div class="foot">Данные хранятся только в этом браузере (localStorage). Делай бэкап кнопкой «Бэкап».</div>
       </section>
+    </div>
+  </div>
+  </div>
+
+  <div id="viewTierlist" hidden>
+    <div class="tl-head">
+      <div class="sub">в каком году каким я был · по датам</div>
+      <div class="actions">
+        <button class="ghost" id="tlExport">Бэкап</button>
+        <button class="ghost" id="tlImport">Импорт</button>
+        <button class="danger" id="tlClear">Очистить</button>
+        <input type="file" id="tlImportFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <section class="stats">
+      <div class="stat"><div class="k">Записей</div><div class="v" id="tlCount">0</div></div>
+      <div class="stat"><div class="k">Сейчас</div><div class="v" id="tlNow" style="font-size:18px">—</div></div>
+      <div class="stat"><div class="k">Лучший тир</div><div class="v" id="tlBest">—</div></div>
+      <div class="stat"><div class="k">Лет в тирах</div><div class="v" id="tlYears">0</div></div>
+    </section>
+
+    <div class="layout">
+      <div>
+        <section class="panel">
+          <h2>Новая запись</h2>
+          <form id="tlForm" autocomplete="off">
+            <div class="row">
+              <div class="field"><label for="tlDate">Дата</label><input type="date" id="tlDate" required></div>
+              <div class="field"><label for="tlNick">Ник</label><input type="text" id="tlNick" maxlength="32" placeholder="ник" required></div>
+            </div>
+            <div class="field">
+              <label for="tlKit">Кит / режим</label>
+              <input type="text" id="tlKit" list="tlKitList" value="Mace" maxlength="24" autocomplete="off" placeholder="Mace, SpearMace или свой">
+              <datalist id="tlKitList"></datalist>
+              <div class="mini">Можно выбрать готовый или вписать свой кит.</div>
+            </div>
+            <div class="field"><label for="tlTier">Тир (LT5 — HT1)</label><select id="tlTier"></select></div>
+            <div class="field"><label for="tlNote">Заметка</label><textarea id="tlNote" maxlength="240" placeholder="что изменилось / контекст"></textarea></div>
+            <button class="primary" type="submit" style="width:100%;padding:12px">+ Добавить запись</button>
+          </form>
+          <div class="scale" id="tlScale"></div>
+        </section>
+      </div>
+      <div>
+        <section class="panel">
+          <h2>Хронология по годам</h2>
+          <div class="toolbar">
+            <input type="text" id="tlFNick" placeholder="поиск по нику">
+            <select id="tlFKit"><option value="">Все киты</option></select>
+            <select id="tlFYear"><option value="">Все годы</option></select>
+            <select id="tlFTier"><option value="">Все тиры</option></select>
+          </div>
+          <div id="tlTimeline"></div>
+          <div class="foot">Данные хранятся только в этом браузере (localStorage). Делай бэкап кнопкой «Бэкап».</div>
+        </section>
+      </div>
     </div>
   </div>
 </div>
@@ -869,6 +952,172 @@
   renderChecklist();
   renderAll();
   resetForm();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+
+  const KEY = "purrr-tierlist-v1";
+  const PROFILE_KEY = "purrr-duel-tracker-profile";
+  const TRACKER_KEY = "purrr-duel-tracker-v1";
+  const DEFAULT_NAME = "Purrrfffecttttt";
+
+  const TIERS = ["LT5","LT4","LT3","LT2","LT1","HT5","HT4","HT3","HT2","HT1"];
+  const NO_TIER = "NT";
+  const KIT_SUGGESTIONS = ["Mace","SpearMace","Sword","Axe","Spear","Crystal","SMP","Mixed","Other"];
+  const DEFAULT_TIER = "NT";
+
+  const $ = (s, r=document) => r.querySelector(s);
+  let state = load();
+
+  function load(){
+    try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.entries)) return { entries: d.entries }; }catch(e){}
+    return { entries: [] };
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function toast(msg){ const t=$("#toast"); if(!t) return; t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  function tierRank(t){ const i=TIERS.indexOf(t); return i===-1 ? -1 : i; }
+  function isHighTier(t){ return typeof t==="string" && t.indexOf("HT")===0; }
+  function isLowTier(t){ return typeof t==="string" && t.indexOf("LT")===0; }
+  function tierClass(t){ return isHighTier(t) ? "ht" : (isLowTier(t) ? "lt" : "nt"); }
+
+  function normalizeKit(v){
+    const m=(v||"").trim().slice(0,24); if(!m) return "Mace";
+    const known=KIT_SUGGESTIONS.find(s=>s.toLowerCase()===m.toLowerCase()); return known || m;
+  }
+  function trackerKits(){
+    try{ const t=JSON.parse(localStorage.getItem(TRACKER_KEY)); if(t && Array.isArray(t.duels)) return t.duels.map(d=>(d.mode||"").trim()).filter(Boolean); }catch(e){}
+    return [];
+  }
+  function syncKitList(){
+    const dl=$("#tlKitList"); if(!dl) return;
+    const used=state.entries.map(e=>(e.kit||"").trim()).filter(Boolean);
+    const all=[];
+    for(const m of KIT_SUGGESTIONS.concat(used).concat(trackerKits())){ if(m && !all.some(a=>a.toLowerCase()===m.toLowerCase())) all.push(m); }
+    all.sort((a,b)=>a.localeCompare(b,"ru"));
+    dl.innerHTML=all.map(m=>`<option value="${escapeHtml(m)}">`).join("");
+  }
+
+  function profileName(){ try{ return localStorage.getItem(PROFILE_KEY)||DEFAULT_NAME; }catch(e){ return DEFAULT_NAME; } }
+
+  function pad(n){ return (n<10?"0":"")+n; }
+  function todayKey(){ const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function yearOf(s){ return (s||"").slice(0,4); }
+  function fmtDate(s){ if(!s) return ""; const p=s.split("-"); return p.length===3 ? (p[2]+"."+p[1]+"."+p[0]) : s; }
+
+  function filtered(){
+    const q=$("#tlFNick").value.trim().toLowerCase();
+    const kit=$("#tlFKit").value, year=$("#tlFYear").value, tier=$("#tlFTier").value;
+    return state.entries.filter(e=>{
+      if(q && !(e.nick||"").toLowerCase().includes(q)) return false;
+      if(kit && (e.kit||"")!==kit) return false;
+      if(year && yearOf(e.date)!==year) return false;
+      if(tier && e.tier!==tier) return false;
+      return true;
+    }).slice().sort((a,b)=> (a.date===b.date ? (a.ts-b.ts) : (a.date<b.date?-1:1)));
+  }
+
+  function renderStats(){
+    const entries=state.entries; $("#tlCount").textContent=entries.length;
+    let current=null; for(const e of entries){ if(!current || e.date>current.date || (e.date===current.date && e.ts>current.ts)) current=e; }
+    $("#tlNow").textContent=current ? (current.tier+" · "+current.kit) : "—";
+    let best=null; for(const e of entries){ if(!best || tierRank(e.tier)>tierRank(best)) best=e.tier; }
+    $("#tlBest").textContent=best || "—";
+    $("#tlYears").textContent=new Set(entries.map(e=>yearOf(e.date)).filter(Boolean)).size;
+  }
+
+  function fillSelect(sel, placeholder, values){
+    const cur=sel.value;
+    sel.innerHTML=`<option value="">${placeholder}</option>`+values.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    sel.value=cur;
+  }
+  function renderFilters(){
+    const kits=Array.from(new Set(state.entries.map(e=>e.kit).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"ru"));
+    const years=Array.from(new Set(state.entries.map(e=>yearOf(e.date)).filter(Boolean))).sort().reverse();
+    fillSelect($("#tlFKit"),"Все киты",kits);
+    fillSelect($("#tlFYear"),"Все годы",years);
+    fillSelect($("#tlFTier"),"Все тиры",TIERS.slice().reverse().concat([NO_TIER]));
+  }
+
+  function renderTimeline(){
+    const rows=filtered(); const box=$("#tlTimeline");
+    if(!rows.length){ box.innerHTML='<div class="empty">Пока нет записей. Добавь первую слева.</div>'; return; }
+    const byYear={}; for(const e of rows){ const y=yearOf(e.date)||"—"; (byYear[y]=byYear[y]||[]).push(e); }
+    const years=Object.keys(byYear).sort();
+    box.innerHTML=years.map(y=>{
+      const list=byYear[y];
+      const bestInYear=list.reduce((m,e)=> tierRank(e.tier)>tierRank(m) ? e.tier : m, "NT");
+      return `<div class="year">${escapeHtml(y)} <small>· ${list.length} зап., лучший ${escapeHtml(bestInYear)}</small></div>`+
+        list.map(e=>`<div class="entry">
+            <span class="date">${escapeHtml(fmtDate(e.date))}</span>
+            <div class="badge ${tierClass(e.tier)}">${escapeHtml(e.tier)}</div>
+            <div><div class="name"><span class="nick">${escapeHtml(e.nick)}</span> <span class="kit">${escapeHtml(e.kit)}</span></div>
+            ${e.note?`<div class="meta">${escapeHtml(e.note)}</div>`:""}</div>
+            <button class="del" data-del="${e.id}" title="Удалить">✕</button></div>`).join("");
+    }).join("");
+  }
+
+  function renderAll(){ renderStats(); renderFilters(); renderTimeline(); syncKitList(); }
+  window.__renderTierlist = renderAll;
+
+  function buildTierSelect(){
+    const sel=$("#tlTier"); const order=TIERS.slice().reverse().concat([NO_TIER]);
+    sel.innerHTML=order.map(t=>`<option value="${t}">${t}</option>`).join(""); sel.value=DEFAULT_TIER;
+    $("#tlScale").innerHTML="Шкала (худший → лучший): <b>"+TIERS.join(" → ")+"</b>. «"+NO_TIER+"» — без тира.";
+  }
+
+  $("#tlForm").addEventListener("submit", e=>{
+    e.preventDefault();
+    const nick=$("#tlNick").value.trim().slice(0,32); const date=$("#tlDate").value;
+    if(!nick){ $("#tlNick").focus(); return; } if(!date){ $("#tlDate").focus(); return; }
+    state.entries.push({ id:uid(), ts:Date.now(), date, nick, kit:normalizeKit($("#tlKit").value), tier:$("#tlTier").value||NO_TIER, note:$("#tlNote").value.trim().slice(0,240) });
+    save(); renderAll(); toast("Запись добавлена"); $("#tlNote").value="";
+  });
+
+  $("#tlTimeline").addEventListener("click", e=>{
+    const b=e.target.closest("[data-del]"); if(!b) return;
+    if(!confirm("Удалить запись?")) return;
+    state.entries=state.entries.filter(x=>x.id!==b.dataset.del); save(); renderAll(); toast("Удалено");
+  });
+
+  ["#tlFNick","#tlFKit","#tlFYear","#tlFTier"].forEach(sel=>{ $(sel).addEventListener("input",renderTimeline); $(sel).addEventListener("change",renderTimeline); });
+
+  function download(filename,text){ const blob=new Blob([text],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0); }
+  $("#tlExport").addEventListener("click", ()=>{ download("tierlist-backup.json", JSON.stringify(state,null,2)); toast("Бэкап сохранён"); });
+  $("#tlImport").addEventListener("click", ()=>$("#tlImportFile").click());
+  $("#tlImportFile").addEventListener("change", e=>{
+    const file=e.target.files[0]; if(!file) return; const reader=new FileReader();
+    reader.onload=()=>{ try{
+        const data=JSON.parse(reader.result); if(!data||!Array.isArray(data.entries)) throw new Error("bad");
+        if(!confirm("Заменить текущий тирлист импортом?")) return;
+        state={ entries: data.entries.filter(x=>x&&x.nick).map(x=>({ id:x.id||uid(), ts:x.ts||Date.now(), date:x.date||todayKey(), nick:String(x.nick).slice(0,32), kit:normalizeKit(x.kit), tier:(TIERS.indexOf(x.tier)!==-1?x.tier:NO_TIER), note:String(x.note||"").slice(0,240) })) };
+        save(); renderAll(); toast("Импортировано: "+state.entries.length);
+      }catch(err){ alert("Не удалось прочитать файл. Нужен JSON из кнопки «Бэкап»."); } finally{ e.target.value=""; } };
+    reader.readAsText(file);
+  });
+  $("#tlClear").addEventListener("click", ()=>{ if(!state.entries.length){ toast("И так пусто"); return; } if(!confirm("Удалить весь тирлист? Это нельзя отменить.")) return; state={entries:[]}; save(); renderAll(); toast("Всё очищено"); });
+
+  // ---------- tabs ----------
+  function showView(name){
+    const duels=document.getElementById("viewDuels"), tier=document.getElementById("viewTierlist"), acts=document.getElementById("duelActions");
+    const isDuels = name==="duels";
+    if(duels) duels.hidden=!isDuels;
+    if(tier) tier.hidden=isDuels;
+    if(acts) acts.style.display = isDuels ? "" : "none";
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.view===name));
+    if(!isDuels && window.__renderTierlist) window.__renderTierlist();
+  }
+  document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click", ()=>showView(t.dataset.view)));
+
+  // ---------- init ----------
+  buildTierSelect();
+  $("#tlDate").value=todayKey();
+  $("#tlNick").value=profileName();
+  renderAll();
 })();
 </script>
 </body>
